@@ -9,7 +9,6 @@ env/
 .venv/
 
 # Environment
-.env
 
 # Gmail OAuth tokens (NEVER commit these)
 credentials/credentials.json
@@ -23,7 +22,6 @@ attachments/
 logs/
 
 # IDE
-.vscode/
 .idea/
 *.swp
 
@@ -41,3 +39,5 @@ pgpass_init.txt
 pgdata/
 pgdata2/
 postgresql*/
+config.bat
+node_modules
