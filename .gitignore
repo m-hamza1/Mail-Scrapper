@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+venv/
+env/
+.venv/
+
+# Environment
+.env
+
+# Gmail OAuth tokens (NEVER commit these)
+credentials/credentials.json
+credentials/token.json
+credentials/client.json
+
+# Attachments (can be large)
+attachments/
+
+# Logs
+logs/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Other
+extracted_car_listings.csv
+sample.mp4
+run_error.txt
+test_tool.txt
+concise_endpoints.txt
+pgpass_init.txt
+pgdata/
+pgdata2/
+postgresql*/

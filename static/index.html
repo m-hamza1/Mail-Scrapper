@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Car Scraper Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .gradient-text { background: linear-gradient(135deg, #60a5fa 0%, #a855f7 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row justify-between items-center mb-10 gap-4">
+            <div>
+                <h1 class="text-4xl font-bold gradient-text mb-2">Car Scraper Portal</h1>
+                <p class="text-slate-400">Automated Data Extraction from Car Listings</p>
+            </div>
+            <div class="flex gap-3">
+                <button onclick="fetchData()" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 rounded-lg font-medium transition-all flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    Refresh Data
+                </button>
+                <a href="/records/export/csv" class="px-5 py-2.5 glass hover:bg-slate-800 rounded-lg font-medium transition-all flex items-center gap-2 text-slate-300">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Export CSV
+                </a>
+            </div>
+        </header>
+
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+            <div class="glass p-6 rounded-2xl">
+                <p class="text-slate-400 text-sm font-medium mb-1">Total Records</p>
+                <h2 id="stat-total" class="text-3xl font-bold">0</h2>
+                <div class="h-1 w-full bg-slate-800 mt-4 rounded-full overflow-hidden">
+                    <div class="h-full bg-blue-500 w-full"></div>
+                </div>
+            </div>
+            <div class="glass p-6 rounded-2xl">
+                <p class="text-slate-400 text-sm font-medium mb-1">Successfully Processed</p>
+                <h2 id="stat-processed" class="text-3xl font-bold text-emerald-400">0</h2>
+                <div class="h-1 w-full bg-slate-800 mt-4 rounded-full overflow-hidden">
+                    <div id="stat-processed-bar" class="h-full bg-emerald-500 transition-all duration-1000" style="width: 0%"></div>
+                </div>
+            </div>
+            <div class="glass p-6 rounded-2xl">
+                <p class="text-slate-400 text-sm font-medium mb-1">Extraction Failures</p>
+                <h2 id="stat-failed" class="text-3xl font-bold text-rose-400">0</h2>
+                <div class="h-1 w-full bg-slate-800 mt-4 rounded-full overflow-hidden">
+                    <div id="stat-failed-bar" class="h-full bg-rose-500 transition-all duration-1000" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table Container -->
+        <div class="glass rounded-2xl overflow-hidden">
+            <div class="p-6 border-b border-white/10 flex flex-col md:flex-row justify-between items-center gap-4">
+                <h3 class="text-xl font-semibold">Recent Car Listings</h3>
+                <div class="relative w-full md:w-80">
+                    <input type="text" id="search-input" oninput="filterTable()" placeholder="Search listings..." class="w-full bg-slate-900/50 border border-white/10 rounded-xl px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="bg-slate-900/30 text-slate-400 text-sm">
+                            <th class="px-6 py-4 font-semibold">Model / Year</th>
+                            <th class="px-6 py-4 font-semibold">Price</th>
+                            <th class="px-6 py-4 font-semibold">Location</th>
+                            <th class="px-6 py-4 font-semibold">Condition</th>
+                            <th class="px-6 py-4 font-semibold">Contact</th>
+                            <th class="px-6 py-4 font-semibold text-right">Extracted At</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listings-body" class="divide-y divide-white/5">
+                        <!-- Data rows will be injected here -->
+                    </tbody>
+                </table>
+            </div>
+            <div id="no-data" class="hidden p-20 text-center text-slate-500">
+                <svg class="w-12 h-12 mx-auto mb-4 opacity-20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                No car listings found yet. Check your email!
+            </div>
+        </div>
+        
+        <footer class="mt-10 text-center text-slate-500 text-sm">
+            Powered by Gemini 2.0 Flash • Email Car Scraper v1.1
+        </footer>
+    </div>
+
+    <script>
+        let allRecords = [];
+
+        async function fetchData() {
+            try {
+                // Fetch Stats
+                const statsResponse = await fetch('/stats');
+                const stats = await statsResponse.json();
+                document.getElementById('stat-total').innerText = stats.total_records || 0;
+                document.getElementById('stat-processed').innerText = stats.processed || 0;
+                document.getElementById('stat-failed').innerText = stats.failed || 0;
+                
+                const procPct = stats.total_records ? (stats.processed / stats.total_records) * 100 : 0;
+                const failPct = stats.total_records ? (stats.failed / stats.total_records) * 100 : 0;
+                document.getElementById('stat-processed-bar').style.width = procPct + '%';
+                document.getElementById('stat-failed-bar').style.width = failPct + '%';
+
+                // Fetch Records
+                const recordsResponse = await fetch('/records?page_size=100');
+                const data = await recordsResponse.json();
+                allRecords = data.records || [];
+                renderTable(allRecords);
+            } catch (err) {
+                console.error('Error fetching data:', err);
+            }
+        }
+
+        function renderTable(records) {
+            const body = document.getElementById('listings-body');
+            const empty = document.getElementById('no-data');
+            body.innerHTML = '';
+
+            if (records.length === 0) {
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            records.forEach(req => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-white/5 transition-colors cursor-default";
+                const date = new Date(req.created_at).toLocaleDateString();
+                
+                tr.innerHTML = `
+                    <td class="px-6 py-4">
+                        <div class="font-medium text-slate-100">${req.model || 'Unknown'}</div>
+                        <div class="text-xs text-slate-500">${req.source || 'body'} source</div>
+                    </td>
+                    <td class="px-6 py-4 text-emerald-400 font-semibold">${req.price || 'N/A'}</td>
+                    <td class="px-6 py-4 text-slate-300 text-sm">${req.location || 'N/A'}</td>
+                    <td class="px-6 py-4">
+                        <span class="px-2 py-1 text-[10px] font-bold uppercase rounded bg-slate-800 text-slate-400 border border-white/5">
+                            ${req.condition || 'Used'}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 text-blue-400 text-sm hover:underline"><a href="tel:${req.contact}">${req.contact || 'N/A'}</a></td>
+                    <td class="px-6 py-4 text-right text-slate-500 text-sm">${date}</td>
+                `;
+                body.appendChild(tr);
+            });
+        }
+
+        function filterTable() {
+            const term = document.getElementById('search-input').value.toLowerCase();
+            const filtered = allRecords.filter(r => 
+                (r.model || '').toLowerCase().includes(term) ||
+                (r.location || '').toLowerCase().includes(term) ||
+                (r.contact || '').toLowerCase().includes(term)
+            );
+            renderTable(filtered);
+        }
+
+        // Initial fetch
+        fetchData();
+        // Auto refresh every 30 seconds
+        setInterval(fetchData, 30000);
+    </script>
+</body>
+</html>
